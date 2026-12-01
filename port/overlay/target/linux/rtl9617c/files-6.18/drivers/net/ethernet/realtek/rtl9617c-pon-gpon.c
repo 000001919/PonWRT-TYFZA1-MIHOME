@@ -459,9 +459,16 @@ int rtl_pon_gpon_activation_locked(struct rtl9617c_pon *pon, bool enable)
 	writel(1, pon->mac + 0x6088);
 	rtl_pon_update(pon->top_irq + 4, BIT(0), BIT(0));
 	rtl_pon_update(pon->serdes_init, BIT(4), BIT(4));
-	gpiod_set_value_cansleep(pon->tx_disable, 0);
-	/* The GTC hardware owns serial-number exchange, ranging and state changes. */
 	rtl_gpon_active(&io, true);
+	/* Stock aal_pon_mac_enable_set clears GPON_CTRL bit16 right after
+	 * activating (mac_ctrl_set with mask 0x20 and a zeroed config). */
+	rtl_pon_update(pon->mac + 0x61c4, BIT(16), 0);
+	/* ... then sets GPON_override. The live board reads 0 here while the
+	 * GPON engine stays idle at O1. */
+	writel(0x0e, pon->mac + 0x6050);
+	/* The original lets the MAC settle before lighting the laser. */
+	msleep(1);
+	gpiod_set_value_cansleep(pon->tx_disable, 0);
 unlock:
 	mutex_unlock(&pon->lock);
 	return ret;

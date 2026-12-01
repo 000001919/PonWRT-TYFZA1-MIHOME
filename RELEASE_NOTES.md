@@ -1,3 +1,26 @@
+## v0.9.1-beta-gpon
+
+测试版：只改 GPON 一线，验证"原厂打开 GPON MAC 的最后两步"。
+
+### 修复
+
+- **GPON 引擎不再停在 O1**：`rtl_pon_gpon_activation_locked()` 在 `rtl_gpon_active(true)` 之后
+  补上原厂 `aal_pon_mac_enable_set` 的两步——清 `GPON_CTRL`（`0x61c4`）bit16、写
+  `GPON_override`（`0x6050`）= `0xe`。原厂驱动在这两格之间就停，PonWRT 一直没写。
+- **激光顺序**：打开激光挪到激活之后，中间加 `msleep(1)`，跟原厂
+  `active → override → mdelay(1) → 激光开` 一致。
+
+### 现场证据（同一台盒子，只写寄存器未刷机）
+
+- 写 `0x6050 = 0xe` 后 2 秒内状态 `O1 → O7`，复现两次，dmesg 记录 `GPON O1 -> O7`；
+  读回 `0x6`（bit3 不锁存）。
+- 该寄存器由 MAC 关停自动清零，所以补丁放在 `active(true)` 之后刚好。
+
+### 注意
+
+- 只影响 GPON 分支，EPON / XG-PON 路径不经过这段代码。
+- 还需要插光纤才能验证能否进 O2 以上。
+
 ## v0.9.0-beta
 
 本版重点是 5 GHz Wi-Fi 6：在 160 MHz 频宽下，单流 20 秒实测 TCP 最高 **1766.2 Mbps**、UDP 最高 **1985.5 Mbps**。此外，LuCI 新增 MACVLAN 配置支持，IPTV 可使用运营商分配的多个组播通道。
