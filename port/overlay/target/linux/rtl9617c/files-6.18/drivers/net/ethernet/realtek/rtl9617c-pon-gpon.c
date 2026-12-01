@@ -468,8 +468,8 @@ int rtl_pon_gpon_activation_locked(struct rtl9617c_pon *pon, bool enable)
 	/* Stock aal_pon_mac_enable_set clears GPON_CTRL bit16 right after
 	 * activating (mac_ctrl_set with mask 0x20 and a zeroed config). */
 	rtl_pon_update(pon->mac + 0x61c4, BIT(16), 0);
-	/* ... then sets GPON_override, which latches per MAC enable. */
-	writel(0x0e, pon->mac + 0x6050);
+	/* GPON_override is deliberately NOT written here: on this board the only
+	 * observed effect of 0x6050 = 0xe is an immediate O1 -> O7. */
 unlock:
 	mutex_unlock(&pon->lock);
 	return ret;
